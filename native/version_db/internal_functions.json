@@ -521,6 +521,24 @@
       },
       "900-611726": { "rva": "0x00B8F000" },
       "900-634655": { "rva": "0x00B8F120" }
+    },
+    "SetEntityAttentionLevel": {
+      "_find_hints": {
+        "method": "col_vtable_lea",
+        "steps": [
+          "1. Locate string '.?AVChangedAttentionEvent@U@@' in .rdata (RVA 0x03237460)",
+          "2. TypeDescriptor is at string address minus 0x10",
+          "3. Locate Complete Object Locator (COL) referencing TypeDescriptor with signature == 1",
+          "4. Locate vtable pointing to COL at vtable - 8 (RVA 0x02BA8160)",
+          "5. Scan .text for 'lea rcx, [rip + disp32]' pointing to 0x02BA8160 (RVA 0x003D57AF)",
+          "6. Scan backwards up to 512 bytes for prologue"
+        ],
+        "verify_strings": [".?AVChangedAttentionEvent@U@@"],
+        "byte_sig": "40 55 56 48 83 EC 58 8B EA 48 8B F1 83 FA 01",
+        "byte_sig_note": "Prologue: push rbp; push rsi; sub rsp, 0x58; mov ebp, edx; mov rsi, rcx; cmp edx, 1. Matches once in X4.exe v9.00 build 900-634655 (RVA 0x003D5780)."
+      },
+      "900-611726": { "rva": "0x003D5660" },
+      "900-634655": { "rva": "0x003D5780" }
     }
   }
 }

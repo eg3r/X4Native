@@ -290,3 +290,8 @@ X4_FUNC(void*, AutoIDMap_Lookup, (void* table, uint64_t handle, int mask))
 // Verified: v9.00 build 900-634655, RVA 0x00B8F120. Per-build RVA from version_db.
 X4_FUNC(void*, FindOfferAction, (void* action, void* arg2, void* arg3, void* arg4))
 
+// SetEntityAttentionLevel — sets entity attention level and fires ChangedAttentionEvent.
+// entity = pointer to internal Entity object (offset 0x08 is UniverseID, offset 0x1EC is attention_level).
+// new_level = uint32_t attention level (0..10: 1=ingalaxy, 4=insector, 6=visible, 7=inzone).
+// Verified: v9.00 builds 900-611726 (RVA 0x003D5660) and 900-634655 (0x003D5780). Per-build RVA from version_db.
+X4_FUNC(char, SetEntityAttentionLevel, (void* entity, uint32_t new_level))
