@@ -12,7 +12,8 @@
         "900-606138",
         "900-607242",
         "900-607977",
-        "900-611726"
+        "900-611726",
+        "900-634655"
     ],
     "functions": {
         "AbortActiveDiplomacyActionOperation": {
@@ -6221,6 +6222,12 @@
         },
         "IsVentureChatEnabled": {
             "added": "900-611726"
+        },
+        "IsPrivacyPolicyChanged": {
+            "added": "900-634655"
+        },
+        "ResetPrivacyPolicyChanged": {
+            "added": "900-634655"
         }
     }
 }
