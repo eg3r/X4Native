@@ -18,7 +18,8 @@
       "900-606138": { "rva": "0x00415D70" },
       "900-607242": { "rva": "0x00416320" },
       "900-607977": { "rva": "0x00417890" },
-      "900-611726": { "rva": "0x004547B0" }
+      "900-611726": { "rva": "0x004547B0" },
+      "900-634655": { "rva": "0x004548D0" }
     },
     "MacroRegistry_Lookup": {
       "_find_hints": {
@@ -36,7 +37,8 @@
       "900-606138": { "rva": "0x009EBF10" },
       "900-607242": { "rva": "0x009EF7B0" },
       "900-607977": { "rva": "0x009F1B60" },
-      "900-611726": { "rva": "0x00A2F0D0" }
+      "900-611726": { "rva": "0x00A2F0D0" },
+      "900-634655": { "rva": "0x00A2F1F0" }
     },
     "MD_CreateDynamicInterior_Handler": {
       "_find_hints": {
@@ -53,7 +55,8 @@
       "900-606138": { "rva": "0x00B64E50" },
       "900-607242": { "rva": "0x00B687C0" },
       "900-607977": { "rva": "0x00B6AF20" },
-      "900-611726": { "rva": "0x00BA6890" }
+      "900-611726": { "rva": "0x00BA6890" },
+      "900-634655": { "rva": "0x00BA69B0" }
     },
     "Component_GetCombinedSeed": {
       "_find_hints": {
@@ -70,7 +73,8 @@
       "900-606138": { "rva": "0x003163C0" },
       "900-607242": { "rva": "0x003160D0" },
       "900-607977": { "rva": "0x00317450" },
-      "900-611726": { "rva": "0x000F0E80" }
+      "900-611726": { "rva": "0x000F0E80" },
+      "900-634655": { "rva": "0x000F0E80" }
     },
     "ComponentRegistry_Find": {
       "_find_hints": {
@@ -87,7 +91,8 @@
       "900-606138": { "rva": "0x000CE890" },
       "900-607242": { "rva": "0x000CE910" },
       "900-607977": { "rva": "0x000CECA0" },
-      "900-611726": { "rva": "0x000CED70" }
+      "900-611726": { "rva": "0x000CED70" },
+      "900-634655": { "rva": "0x000CED70" }
     },
     "PlanEntry_Construct": {
       "_find_hints": {
@@ -105,7 +110,8 @@
       "900-606138": { "rva": "0x00D0F770" },
       "900-607242": { "rva": "0x00D13F90" },
       "900-607977": { "rva": "0x00D16D70" },
-      "900-611726": { "rva": "0x00D57880" }
+      "900-611726": { "rva": "0x00D57880" },
+      "900-634655": { "rva": "0x00D579A0" }
     },
     "GameAlloc": {
       "_find_hints": {
@@ -123,7 +129,8 @@
       "900-606138": { "rva": "0x01462250" },
       "900-607242": { "rva": "0x01467360" },
       "900-607977": { "rva": "0x0146C1D0" },
-      "900-611726": { "rva": "0x014B7140" }
+      "900-611726": { "rva": "0x014B7140" },
+      "900-634655": { "rva": "0x014B72B0" }
     },
     "ConstructionDB_CreatePlanDirect": {
       "_find_hints": {
@@ -141,7 +148,8 @@
       "900-606138": { "rva": "0x00D14160" },
       "900-607242": { "rva": "0x00D18980" },
       "900-607977": { "rva": "0x00D1B760" },
-      "900-611726": { "rva": "0x00D5C310" }
+      "900-611726": { "rva": "0x00D5C310" },
+      "900-634655": { "rva": "0x00D5C430" }
     },
     "ConstructionDB_AddPlan": {
       "_find_hints": {
@@ -159,7 +167,8 @@
       "900-606138": { "rva": "0x00D13FC0" },
       "900-607242": { "rva": "0x00D187E0" },
       "900-607977": { "rva": "0x00D1B5C0" },
-      "900-611726": { "rva": "0x00D5C170" }
+      "900-611726": { "rva": "0x00D5C170" },
+      "900-634655": { "rva": "0x00D5C290" }
     },
     "RadarVisibilityChanged_BuildEvent": {
       "_find_hints": {
@@ -178,7 +187,8 @@
       "900-606138": { "rva": "0x00A328A0" },
       "900-607242": { "rva": "0x00A35E60" },
       "900-607977": { "rva": "0x00A38180" },
-      "900-611726": { "rva": "0x00A753E0" }
+      "900-611726": { "rva": "0x00A753E0" },
+      "900-634655": { "rva": "0x00A75500" }
     },
     "IsRadarVisible_ReadByte": {
       "_find_hints": {
@@ -196,7 +206,8 @@
       "900-606138": { "rva": "0x0011CD70" },
       "900-607242": { "rva": "0x0011CFE0" },
       "900-607977": { "rva": "0x0011D300" },
-      "900-611726": { "rva": "0x00154DE0" }
+      "900-611726": { "rva": "0x00154DE0" },
+      "900-634655": { "rva": "0x00154DE0" }
     },
     "SetObjectRadarVisible_Action": {
       "_find_hints": {
@@ -214,7 +225,8 @@
       "900-606138": { "rva": "0x00B92620" },
       "900-607242": { "rva": "0x00B96270" },
       "900-607977": { "rva": "0x00B98A20" },
-      "900-611726": { "rva": "0x00BD4010" }
+      "900-611726": { "rva": "0x00BD4010" },
+      "900-634655": { "rva": "0x00BD4130" }
     },
     "X4_FrameTick": {
       "_find_hints": {
@@ -232,7 +244,8 @@
       "900-606138": { "rva": "0x00F53F80" },
       "900-607242": { "rva": "0x00F58520" },
       "900-607977": { "rva": "0x00F5D0C0" },
-      "900-611726": { "rva": "0x00FA2D70" }
+      "900-611726": { "rva": "0x00FA2D70" },
+      "900-634655": { "rva": "0x00FA2E90" }
     },
     "CreateOrderInternal": {
       "_find_hints": {
@@ -251,7 +264,8 @@
       "900-606138": { "rva": "0x004248C0" },
       "900-607242": { "rva": "0x00424D00" },
       "900-607977": { "rva": "0x00426240" },
-      "900-611726": { "rva": "0x00463400" }
+      "900-611726": { "rva": "0x00463400" },
+      "900-634655": { "rva": "0x00463520" }
     },
     "SetOrderParamInternal": {
       "_find_hints": {
@@ -270,7 +284,8 @@
       "900-606138": { "rva": "0x010274A0" },
       "900-607242": { "rva": "0x0102B7D0" },
       "900-607977": { "rva": "0x01030480" },
-      "900-611726": { "rva": "0x010764D0" }
+      "900-611726": { "rva": "0x010764D0" },
+      "900-634655": { "rva": "0x010765F0" }
     },
     "SetCommander": {
       "_find_hints": {
@@ -288,7 +303,8 @@
       "900-606138": { "rva": "0x001C6170" },
       "900-607242": { "rva": "0x001C6460" },
       "900-607977": { "rva": "0x001C7190" },
-      "900-611726": { "rva": "0x001FF400" }
+      "900-611726": { "rva": "0x001FF400" },
+      "900-634655": { "rva": "0x001FF430" }
     },
     "SetAssignment": {
       "_find_hints": {
@@ -305,7 +321,8 @@
       "900-606138": { "rva": "0x001C5F40" },
       "900-607242": { "rva": "0x001C6230" },
       "900-607977": { "rva": "0x001C6F60" },
-      "900-611726": { "rva": "0x001FF1D0" }
+      "900-611726": { "rva": "0x001FF1D0" },
+      "900-634655": { "rva": "0x001FF200" }
     },
     "GetFactionBuildMethod": {
       "_find_hints": {
@@ -323,7 +340,8 @@
       "900-606138": { "rva": "0x00194CC0" },
       "900-607242": { "rva": "0x00194FB0" },
       "900-607977": { "rva": "0x001953C0" },
-      "900-611726": { "rva": "0x001CD310" }
+      "900-611726": { "rva": "0x001CD310" },
+      "900-634655": { "rva": "0x001CD340" }
     },
     "EventQueue_InsertOrDispatch": {
       "_find_hints": {
@@ -343,7 +361,8 @@
       "900-606138": { "rva": "0x00959360" },
       "900-607242": { "rva": "0x0095CA80" },
       "900-607977": { "rva": "0x0095E7C0" },
-      "900-611726": { "rva": "0x0099A3F0" }
+      "900-611726": { "rva": "0x0099A3F0" },
+      "900-634655": { "rva": "0x0099A510" }
     },
     "FactionRelation_LookupReasonID": {
       "_find_hints": {
@@ -364,7 +383,8 @@
       "900-606138": { "rva": "0x002CBF00" },
       "900-607242": { "rva": "0x002CBE10" },
       "900-607977": { "rva": "0x002CD050" },
-      "900-611726": { "rva": "0x0030C2F0" }
+      "900-611726": { "rva": "0x0030C2F0" },
+      "900-634655": { "rva": "0x0030C410" }
     },
     "FactionRelation_GetFloat": {
       "_find_hints": {
@@ -383,7 +403,8 @@
       "900-606138": { "rva": "0x0030F700" },
       "900-607242": { "rva": "0x0030F500" },
       "900-607977": { "rva": "0x00310800" },
-      "900-611726": { "rva": "0x0034CA70" }
+      "900-611726": { "rva": "0x0034CA70" },
+      "900-634655": { "rva": "0x0034CB90" }
     },
     "Screenshot_ArmSingleShot": {
       "_find_hints": {
@@ -398,7 +419,8 @@
         "byte_sig": "48 89 5C 24 08 48 89 74 24 18 48 89 7C 24 20 55 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 48 8B F9",
         "byte_sig_note": "Prologue: home (rbx,rsi,rdi); push rbp,r12-r15; lea rbp,[rsp-N]; sub rsp,M; mov rdi,rcx. Frame lea disp + sub imm wildcarded (were literal + truncated mid-immediate before). Captured @ 611726 0x122DFA0, verified via all three screenshot strings."
       },
-      "900-611726": { "rva": "0x0122DFA0" }
+      "900-611726": { "rva": "0x0122DFA0" },
+      "900-634655": { "rva": "0x0122E110" }
     },
     "BlacklistFilterBuild": {
       "_find_hints": {
@@ -413,7 +435,8 @@
         "byte_sig": "48 89 5C 24 10 48 89 74 24 18 48 89 7C 24 20 55 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 4C 8B F1",
         "byte_sig_note": "First 39 bytes. Prologue: register homes, pushes of rbp and r12-r15, lea rbp,[rsp-N], sub rsp,M, then mov r14,rcx (the record). Wildcarded: frame displacement, stack immediate. matches once in X4.exe v9.00 build 900-611726 (RVA 0x00370740)."
       },
-      "900-611726": { "rva": "0x00370740" }
+      "900-611726": { "rva": "0x00370740" },
+      "900-634655": { "rva": "0x00370860" }
     },
     "BlacklistFetchForControllable": {
       "_find_hints": {
@@ -428,7 +451,8 @@
         "byte_sig": "48 89 5C 24 08 57 48 83 EC ?? 48 8B F9 E8 ?? ?? ?? ?? 48 8B 1D ?? ?? ?? ?? 83 F8 01 7C ?? 48 8B 53 18",
         "byte_sig_note": "First 34 bytes. Prologue, the call to the effective-list resolver, the load of the list registry global and the type check. Wildcarded: RIP-relative displacement, branch displacement, rel32 call displacement, stack immediate. matches once in X4.exe v9.00 build 900-611726 (RVA 0x00463180)."
       },
-      "900-611726": { "rva": "0x00463180" }
+      "900-611726": { "rva": "0x00463180" },
+      "900-634655": { "rva": "0x004632A0" }
     },
     "BlacklistTypeFromName": {
       "_find_hints": {
@@ -443,7 +467,8 @@
         "byte_sig": "4C 8B DC 49 89 4B 08 53 56 57 41 55 48 83 EC ?? 48 8B 05 ?? ?? ?? ?? 48 8D 1D ?? ?? ?? ?? 4C 8B EA",
         "byte_sig_note": "First 33 bytes. Prologue (mov r11,rsp; home rcx; pushes; sub rsp), then the loads of the type table's entry count and entries. Wildcarded: RIP-relative displacement, stack immediate. matches 95 places in X4.exe v9.00 build 900-611726, one of them RVA 0x0030E2D0: the game's name-to-index lookups over sorted tables share these bytes, each loading its own table, so the find hints identify this one."
       },
-      "900-611726": { "rva": "0x0030E2D0" }
+      "900-611726": { "rva": "0x0030E2D0" },
+      "900-634655": { "rva": "0x0030E3F0" }
     },
     "BlacklistRecordById": {
       "_find_hints": {
@@ -458,7 +483,8 @@
         "byte_sig": "85 D2 7E ?? 48 8B 41 18 4C 8D 41 10 49 8B C8 48 85 C0 74 ?? 39 50 20 7C ?? 48 8B C8 48 8B 40 08 EB ?? 48 8B 40 10 48 85 C0 75 ?? 49 3B C8 74 ?? 3B 51 20 7C ??",
         "byte_sig_note": "First 53 bytes. The non-positive id check and the walk of the registry tree from [rcx+0x18]. Wildcarded: branch displacement. matches once in X4.exe v9.00 build 900-611726 (RVA 0x00371540)."
       },
-      "900-611726": { "rva": "0x00371540" }
+      "900-611726": { "rva": "0x00371540" },
+      "900-634655": { "rva": "0x00371660" }
     },
     "AutoIDMap_Lookup": {
       "_find_hints": {
@@ -473,7 +499,8 @@
         "byte_sig": "48 89 5C 24 08 45 8B D8 4C 8B CA 48 85 D2 0F 84 ?? ?? ?? ?? 41 8B C1 25 FF FF 03 00 0F 84 ?? ?? ?? ??",
         "byte_sig_note": "First 34 bytes. Home rbx, the null-handle check and the test of the handle's mask bits. Wildcarded: branch displacement. matches once in X4.exe v9.00 build 900-611726 (RVA 0x0033D420)."
       },
-      "900-611726": { "rva": "0x0033D420" }
+      "900-611726": { "rva": "0x0033D420" },
+      "900-634655": { "rva": "0x0033D540" }
     },
     "FindOfferAction": {
       "_find_hints": {
@@ -492,7 +519,8 @@
         "byte_sig": "48 89 5C 24 10 4C 89 44 24 18 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ??",
         "byte_sig_note": "First 36 bytes. Prologue: homes of rbx and r8, pushes of rbp, rsi, rdi and r12-r15, lea rbp,[rsp-N], sub rsp,M. Wildcarded: frame displacement, stack immediate. matches once in X4.exe v9.00 build 900-611726 (RVA 0x00B8F000)."
       },
-      "900-611726": { "rva": "0x00B8F000" }
+      "900-611726": { "rva": "0x00B8F000" },
+      "900-634655": { "rva": "0x00B8F120" }
     }
   }
 }
