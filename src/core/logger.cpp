@@ -162,7 +162,10 @@ void Logger::shutdown() {
     s_mod_root.clear();
 }
 
-// Write `line` to `h` under `mtx`, then (outside the lock) optionally flush.
+// Write `line` to `h` under `mtx`, then (outside the lock) flush warnings and errors.
+// Lower levels are not flushed: FlushFileBuffers waits for the disk, up to 2 s on a
+// busy drive, and most callers are on a game thread. What WriteFile accepted is
+// already with the OS, so it survives a game crash; only a power cut can lose it.
 // Flushing outside the lock keeps high-volume log callers from serialising
 // on disk sync — FlushFileBuffers is thread-safe per MSDN.
 static void write_handle(std::mutex& mtx, HANDLE h, LogLevel level, std::string_view line) {
@@ -171,7 +174,7 @@ static void write_handle(std::mutex& mtx, HANDLE h, LogLevel level, std::string_
         std::lock_guard lock(mtx);
         DWORD written;
         WriteFile(h, line.data(), static_cast<DWORD>(line.size()), &written, nullptr);
-        should_flush = (level >= LogLevel::Info);
+        should_flush = (level >= LogLevel::Warn);
     }
     if (should_flush) FlushFileBuffers(h);
 }
