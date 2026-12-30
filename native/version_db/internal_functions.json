@@ -535,7 +535,8 @@
         "byte_sig": "40 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 48 8D B2 C8 00 00 00",
         "byte_sig_note": "First 32 bytes. Prologue: pushes of rbp, rbx, rsi, rdi and r12-r15, lea rbp,[rsp-N], sub rsp,M, then lea rsi,[rdx+0xC8] (the parent's children). Wildcarded: frame displacement, stack immediate. matches once in X4.exe v9.00 build 900-611726 (RVA 0x003725E0)."
       },
-      "900-611726": { "rva": "0x003725E0" }
+      "900-611726": { "rva": "0x003725E0" },
+      "900-634655": { "rva": "0x00372700" }
     },
     "BlacklistData_Import": {
       "_find_hints": {
@@ -549,7 +550,8 @@
         "byte_sig": "48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 48 8B DA 48 8B F9 E8 ?? ?? ?? ??",
         "byte_sig_note": "First 40 bytes. Prologue: home rcx, pushes, lea rbp,[rsp-N], sub rsp,M, rbx=lists, rdi=registry, then its first call. Wildcarded: frame displacement, rel32 call displacement, stack immediate. matches once in X4.exe v9.00 build 900-611726 (RVA 0x00371D20)."
       },
-      "900-611726": { "rva": "0x00371D20" }
+      "900-611726": { "rva": "0x00371D20" },
+      "900-634655": { "rva": "0x00371E40" }
     },
     "LookupKeyName_FormatXMLName": {
       "_find_hints": {
@@ -563,7 +565,8 @@
         "byte_sig": "48 89 5C 24 08 48 89 74 24 10 57 48 83 EC ?? 48 8B 3D ?? ?? ?? ?? 48 85 FF 0F 84 ?? ?? ?? ?? 48 8B 87 80 78 01 00",
         "byte_sig_note": "First 38 bytes. Prologue, the load of the SaveXML namespace from its global slot, its null check and the load of the entry count at +0x17880. Wildcarded: RIP-relative displacement, branch displacement, stack immediate. matches once in X4.exe v9.00 build 900-611726 (RVA 0x00122550)."
       },
-      "900-611726": { "rva": "0x00122550" }
+      "900-611726": { "rva": "0x00122550" },
+      "900-634655": { "rva": "0x00122550" }
     },
     "LookupKeyName_LookupName": {
       "_find_hints": {
@@ -577,7 +580,8 @@
         "byte_sig": "48 89 5C 24 10 48 89 6C 24 18 56 48 83 EC ?? 48 8B 1D ?? ?? ?? ?? 48 8B EA 48 8B F1 48 85 DB 74 ??",
         "byte_sig_note": "First 33 bytes. Prologue, the load of the SaveXML namespace from its global slot and its null check. Wildcarded: RIP-relative displacement, branch displacement, stack immediate. matches 74 places in X4.exe v9.00 build 900-611726, one of them RVA 0x00123690: every lookup namespace's instantiation shares these bytes, each loading its own namespace, so the find hints identify this one."
       },
-      "900-611726": { "rva": "0x00123690" }
+      "900-611726": { "rva": "0x00123690" },
+      "900-634655": { "rva": "0x00123690" }
     },
     "XmlNode_SetAttribute": {
       "_find_hints": {
@@ -590,7 +594,8 @@
         "byte_sig": "48 83 EC ?? 4D 8B D0 4C 89 44 24 20 49 C7 C0 FF FF FF FF 49 FF C0 43 80 3C 02 00 75 ?? 4C 8D 49 18",
         "byte_sig_note": "First 33 bytes. sub rsp, the strlen loop over the value, then lea r9,[rcx+0x18] (the attribute vector). Wildcarded: branch displacement, stack immediate. matches once in X4.exe v9.00 build 900-611726 (RVA 0x00123700)."
       },
-      "900-611726": { "rva": "0x00123700" }
+      "900-611726": { "rva": "0x00123700" },
+      "900-634655": { "rva": "0x00123700" }
     },
     "XmlNodeVector_PushBack": {
       "_find_hints": {
@@ -603,7 +608,8 @@
         "byte_sig": "48 89 5C 24 10 48 89 7C 24 18 4C 89 74 24 20 41 57 48 83 EC ?? 48 8B 59 28 4C 8D 71 28 48 B8 FF FF FF FF FF FF FF 1F",
         "byte_sig_note": "First 39 bytes. Register homes, sub rsp, the load of the count at +0x28 and the maximum-size constant. Wildcarded: stack immediate. matches once in X4.exe v9.00 build 900-611726 (RVA 0x000CB8C0)."
       },
-      "900-611726": { "rva": "0x000CB8C0" }
+      "900-611726": { "rva": "0x000CB8C0" },
+      "900-634655": { "rva": "0x000CB8C0" }
     },
     "XmlNode_Destroy": {
       "_find_hints": {
@@ -616,7 +622,8 @@
         "byte_sig": "48 89 5C 24 08 57 48 83 EC 20 48 8B 79 10 48 8B D9 48 85 FF 74 ?? 48 8B CF",
         "byte_sig_note": "First 25 bytes. Register home, push rdi, sub rsp,20h, the load of the text block at +0x10. Wildcarded: branch displacement. matches once in X4.exe v9.00 build 900-611726 (RVA 0x000CB450)."
       },
-      "900-611726": { "rva": "0x000CB450" }
+      "900-611726": { "rva": "0x000CB450" },
+      "900-634655": { "rva": "0x000CB450" }
     },
     "GameFree": {
       "_find_hints": {
@@ -629,7 +636,8 @@
         "byte_sig": "48 85 C9 74 ?? 53 48 83 EC 20 48 8B D9 B9 10 03 00 00 65 48 8B 04 25 58 00 00 00",
         "byte_sig_note": "First 27 bytes. Null check, push rbx, sub rsp,20h, the TLS slot offset 0x310 and the gs:[58h] read. Wildcarded: branch displacement. matches once in X4.exe v9.00 build 900-611726 (RVA 0x014B7100)."
       },
-      "900-611726": { "rva": "0x014B7100" }
+      "900-611726": { "rva": "0x014B7100" },
+      "900-634655": { "rva": "0x014B7270" }
     }
   }
 }

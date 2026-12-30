@@ -9,8 +9,8 @@
 
 // A save XML node: one element of a save's in-memory DOM, built and read by the
 // game's writers and readers. See docs/rev/SAVE_XML.md.
-// Verified against X4.exe v9.00 build 900-611726 —
-//   BlacklistData_Export (RVA 0x003725E0) allocates each node with GameAlloc(0xF8,
+// Verified against X4.exe v9.00 build 900-634655 —
+//   BlacklistData_Export (RVA 0x00372700) allocates each node with GameAlloc(0xF8,
 //   ..., 0x10) and constructs it inline: word [+0x02] = -1, dword [+0x04] = -1,
 //   qword [+0x08] = 0, qword [+0x10] = 0, qword [+0xB8] = 4, qword [+0xC0] = 0,
 //   qword [+0xE8] = 4, qword [+0xF0] = 0, byte [+0x00] = 3, then, when byte [+0x00]

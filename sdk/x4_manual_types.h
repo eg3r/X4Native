@@ -691,7 +691,7 @@ typedef struct alignas(16) X4PlanEntry {
 // The SaveXML lookup namespace: the fixed table of element and attribute names a
 // save's XML nodes carry as numbers. Consumed by the core's save-name table
 // behind x4n_savexml.h. See docs/rev/SAVE_XML.md.
-// Verified against X4.exe v9.00 build 900-611726 —
+// Verified against X4.exe v9.00 build 900-634655 —
 //   LookupKeyName_FormatXMLName (RVA 0x00122550) loads the namespace from the slot
 //   below, takes the count at +0x17880 and binary-searches the entries at +0xFB10
 //   by the int32 at entry+0x10, returning the name pointer at entry+0;
