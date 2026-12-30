@@ -4714,6 +4714,7 @@ typedef struct {
 	bool IsOpenTrackEnabled(void);
 	bool IsPresentModeAvailable(void);
 	bool IsPresentModeOptionSupported(const char* mode);
+	bool IsPrivacyPolicyChanged(void);
 	bool IsRequestedGPUCurrent(void);
 	bool IsRunningOnSteamDeck(void);
 	bool IsSaveValid(const char* filename);
@@ -4741,6 +4742,7 @@ typedef struct {
 	void RequestLanguageChange(int32_t id);
 	void RequestSoundDeviceSwitch(const char* device);
 	void ResetEncryptedDirectInputData(void);
+	void ResetPrivacyPolicyChanged(void);
 	void ResetTimelinesProgress(void);
 	void RestoreAccessibilityOptions(void);
 	void RestoreMiscOptions(void);

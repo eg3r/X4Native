@@ -2104,3 +2104,8 @@ X4_FUNC(bool, AreVentureTeamsEnabled, (void))
 X4_FUNC(uint32_t, GetAmmoCount, (UniverseID defensibleid, const char* macroname))
 X4_FUNC(Order3, GetMostRecentOrderFromInteractMenu, (UniverseID controllableid))
 X4_FUNC(bool, IsVentureChatEnabled, (void))
+
+// ======== Game v9.00-634655 - Added (2 functions) ========
+
+X4_FUNC(bool, IsPrivacyPolicyChanged, (void))
+X4_FUNC(void, ResetPrivacyPolicyChanged, (void))

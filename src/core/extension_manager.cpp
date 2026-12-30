@@ -3,6 +3,7 @@
 #include "event_system.h"
 #include "game_api.h"
 #include "hook_manager.h"
+#include "save_store.h"
 #include "save_xml.h"
 #include "save_xml_node.h"
 #include "settings_manager.h"
@@ -264,8 +265,8 @@ static void api_log_ext(int level, const char* message, void* api_ptr) {
 
 // api_init_log — called by x4n::log::set_log_file("filename") to redirect
 // the extension's default log. Filename is relative to the extension's
-// subfolder (<profile>\x4native\<ext_id>\) — absolute paths and traversal
-// are rejected.
+// subfolder (<profile>\x4native\<ext_id>\) — a name that could leave that
+// folder is rejected (Logger::is_safe_relative_name).
 static void api_init_log(const char* filename, void* api_ptr) {
     auto [api, ext] = resolve_ext(api_ptr);
     if (!ext) return;
@@ -314,8 +315,10 @@ static void api_init_log(const char* filename, void* api_ptr) {
 // api_log_named — backs x4n::log::to_file("name").info(...).
 // Opens `<profile>\x4native\<ext_id>\<filename>` for append, writes one
 // record, closes. Author-provided nested paths are allowed (intermediate
-// subfolders are created on first write) but absolute paths and `..`
-// segments are rejected — all writes stay inside the per-extension subfolder.
+// subfolders are created on first write) but a name that could leave the
+// folder is rejected (Logger::is_safe_relative_name: rooted paths, ':',
+// `..` segments, device names) — all writes stay inside the per-extension
+// subfolder.
 static void api_log_named(int level, const char* message,
                            const char* filename, void* api_ptr) {
     if (!filename || !filename[0]) {
@@ -624,10 +627,15 @@ void ExtensionManager::flush_pending_reloads() {
         Logger::info("Hot-reloading extension: {}", ext.display_name);
         unload_extension(ext);
 
-        if (load_extension(ext) == LoadResult::ok)
+        if (load_extension(ext) == LoadResult::ok) {
             Logger::info("Extension '{}': hot-reload complete", ext.display_name);
-        else
+            // Lua raises on_save_data_ready once per Lua state. An extension that
+            // is reloaded on its own missed it, so it gets it here, and only it.
+            if (SaveStore::ready())
+                EventSystem::fire_to("on_save_data_ready", ext.subscription_ids);
+        } else {
             Logger::error("Extension '{}': hot-reload failed", ext.display_name);
+        }
     }
 
     if (any_reloaded)
@@ -773,6 +781,51 @@ static void api_set_setting_string(const char* key, const char* value, void* api
     SettingsManager::set_string(id, key, value ? value : "");
 }
 
+// Save data wrappers — values are scoped to the calling extension's id. The
+// store allocates, so each call is guarded: no exception leaves the core.
+template <typename Fn, typename Result>
+static Result save_call(Result on_error, Fn&& fn) noexcept {
+    try {
+        return fn();
+    } catch (...) {
+        OutputDebugStringA("X4Native core: exception in a save data call\n");
+        return on_error;
+    }
+}
+
+static int api_save_set(const char* key, const void* data, uint32_t size, void* api_ptr) {
+    return save_call(0, [&] {
+        const char* id = ext_id_from_api(api_ptr);
+        return (id && SaveStore::set(id, key, data, size)) ? 1 : 0;
+    });
+}
+
+static const void* api_save_get(const char* key, uint32_t* out_size, void* api_ptr) {
+    if (out_size) *out_size = 0;
+    return save_call(static_cast<const void*>(nullptr), [&] {
+        const char* id = ext_id_from_api(api_ptr);
+        return id ? SaveStore::get(id, key, out_size) : nullptr;
+    });
+}
+
+static int api_save_remove(const char* key, void* api_ptr) {
+    return save_call(0, [&] {
+        const char* id = ext_id_from_api(api_ptr);
+        return (id && SaveStore::remove(id, key)) ? 1 : 0;
+    });
+}
+
+static void api_save_clear(void* api_ptr) {
+    save_call(0, [&] {
+        if (const char* id = ext_id_from_api(api_ptr)) SaveStore::clear(id);
+        return 0;
+    });
+}
+
+static int api_save_ready() {
+    return save_call(0, [] { return SaveStore::ready() ? 1 : 0; });
+}
+
 // The SaveXML namespace as the game holds it now: null until the game has built it.
 static int32_t api_savexml_register(const char* local_name, void* api_ptr, const char** out_name) {
     if (out_name) *out_name = nullptr;
@@ -842,6 +895,11 @@ void ExtensionManager::fill_api(X4NativeAPI& api, ExtensionInfo& ext) {
     api.stash_clear          = s_stash_clear;
     api.get_lua_property          = g_get_lua_property;
     api.get_lua_property_str      = g_get_lua_property_str;
+    api.save_set                  = api_save_set;
+    api.save_get                  = api_save_get;
+    api.save_remove               = api_save_remove;
+    api.save_clear                = api_save_clear;
+    api.save_ready                = api_save_ready;
     api.savexml_register          = api_savexml_register;
     api.savexml_lookup            = api_savexml_lookup;
     api.savexml_create_node       = api_savexml_create_node;

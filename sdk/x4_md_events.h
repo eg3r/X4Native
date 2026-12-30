@@ -2,7 +2,7 @@
 // x4_md_events.h - Typed MD Event Subscription API
 // ==========================================================================
 // Auto-generated from event_type_ids.csv + event_layouts.csv + common.xsd
-// Game version: 900-611726
+// Game version: 900-634655
 //
 // Usage:
 //   x4n::md::on_sector_changed_owner_before([](const x4n::md::SectorChangedOwnerData& e) {
