@@ -32,6 +32,7 @@
 #include <windows.h>
 
 #include <array>
+#include <vector>
 #include <cstdio>
 #include <string>
 #include <cmath>
@@ -435,17 +436,26 @@ static void remove_md_event_hook() {
 
 static const char* const kSaveXmlLookups[] = {"LookupKeyName_FormatXMLName", "LookupKeyName_LookupName"};
 
-// SaveXml keeps no logger of its own (the bed compiles it without the core), so
-// the core hands it its sink here.
+// SaveXml keeps no logger of its own, so the core hands it its sink here.
 static void savexml_log(const char* line) { x4n::Logger::info("{}", line ? line : ""); }
 
 // Without the hooks no extension can keep data in the save, and the next save
 // drops what the loaded one carried for them. Once the world is up, the player is
-// told through x4native.lua and the MD cue x4native_SaveXmlUnavailable.
-static int s_savexml_notice_subscription = 0;
+// told, if an extension tried to register a name: through x4native.lua and the
+// MD cues x4native_SaveXmlUnsupported (this build's lookups are not known) and
+// x4native_SaveXmlFailed (they are, and hooking them failed), with the
+// extensions' ids.
+static int  s_savexml_notice_subscription = 0;
+static bool s_savexml_unresolved = false;  // a lookup has no address for this build
 
 static void savexml_notice(const char*, void*, void*) {
-    if (!x4n::SaveXml::attached() && g_raise_lua_event) g_raise_lua_event("x4native.savexml_unavailable", "");
+    if (x4n::SaveXml::attached() || !g_raise_lua_event) return;
+    const std::vector<std::string> extensions = x4n::SaveXml::unserved_extensions();
+    if (extensions.empty()) return;
+    std::string ids;
+    for (const std::string& id : extensions) ids += (ids.empty() ? "" : ", ") + id;
+    g_raise_lua_event(s_savexml_unresolved ? "x4native.savexml_unsupported" : "x4native.savexml_failed",
+                      ids.c_str());
 }
 
 // Creates the hook without enabling it; the target, or null on failure.
@@ -453,6 +463,7 @@ static void* create_savexml_hook(const char* name, void* detour, void** original
     void* target = x4n::GameAPI::get_internal(name);
     if (!target) {
         x4n::Logger::warn("SaveXML name hook: {} not resolved (missing RVA for this build?)", name);
+        s_savexml_unresolved = true;
         return nullptr;
     }
     const MH_STATUS status = MH_CreateHook(target, detour, original);

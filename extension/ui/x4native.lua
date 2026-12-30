@@ -65,10 +65,13 @@ local function bridge_forward_lua_event(lua_event_name, cpp_event_name)
     forwarded_events[lua_event_name] = handler
 end
 
--- The core asks for the save names notice (see x4native_main.xml); MD shows it.
-RegisterEvent("x4native.savexml_unavailable", function()
-    AddUITriggeredEvent("x4native", "savexml_unavailable")
-end)
+-- The core asks for the save names notice with the ids of the extensions it
+-- concerns (see x4native_main.xml); MD shows it.
+for _, control in ipairs({ "savexml_unsupported", "savexml_failed" }) do
+    RegisterEvent("x4native." .. control, function(_, ids)
+        AddUITriggeredEvent("x4native", control, ids)
+    end)
+end
 
 -- ============================================================
 -- Save data (x4n::save)

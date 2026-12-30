@@ -98,8 +98,9 @@ inline int32_t game_number(const char* game_name) {
 
 // ---------------------------------------------------------------------------
 // Nodes. The core keeps the node layout; build and read nodes through these
-// calls. A node from create_node belongs to the game once appended to one of
-// the game's nodes.
+// calls. A node from create_node is the extension's until it is appended to one
+// of the game's nodes, and the game's from then on: destroy_node frees one that
+// is never appended, and only such a one.
 // ---------------------------------------------------------------------------
 
 /// A new element node, or null.
@@ -108,17 +109,27 @@ inline void* create_node(int32_t element) {
     return api && api->savexml_create_node ? api->savexml_create_node(element) : nullptr;
 }
 
-/// Sets or replaces an attribute. False when it cannot be set; a value over
-/// 10,000,000 bytes, the most a save can carry, is refused and logged.
+/// Sets or replaces an attribute. False when it cannot be set. A value the
+/// save could not load back is refused and logged: one over 8,000,000 bytes,
+/// one that is not valid UTF-8, or one holding a character XML 1.0 does not
+/// allow (a control character other than tab, line feed and carriage return).
+/// Encode binary data before storing it.
 inline bool set_attribute(void* node, int32_t attribute, const char* value) {
     auto* api = detail::g_api;
     return api && api->savexml_set_attribute && api->savexml_set_attribute(node, attribute, value, api) != 0;
 }
 
-/// Appends `child` to `parent`'s children.
+/// Appends `child` to `parent`'s children; the game owns `child` from then on.
 inline bool append_child(void* parent, void* child) {
     auto* api = detail::g_api;
     return api && api->savexml_append_child && api->savexml_append_child(parent, child) != 0;
+}
+
+/// Frees a node from create_node that was never appended, with everything
+/// under it. Never pass an appended node: the game frees that one itself.
+inline void destroy_node(void* node) {
+    auto* api = detail::g_api;
+    if (api && api->savexml_destroy_node) api->savexml_destroy_node(node);
 }
 
 /// The attribute's value, owned by the node, or null.

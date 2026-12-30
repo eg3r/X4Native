@@ -3,5 +3,7 @@
   <page id="70001" title="X4Native">
     <t id="1001">X4Native</t>
     <t id="1002">Extension that allows for native includes of cpp dlls into the X4 game. Useful for advances extensions.</t>
+    <t id="2001">X4Native does not support this game version yet, so these extensions cannot keep their data in the save: %s. Their data in this save could not be read, and saving drops it. Update X4Native.</t>
+    <t id="2002">X4Native could not hook the save, so these extensions cannot keep their data in it: %s. Their data in this save could not be read, and saving drops it. See the X4Native log.</t>
   </page>
 </language>

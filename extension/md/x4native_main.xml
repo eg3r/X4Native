@@ -16,14 +16,24 @@
       </actions>
     </cue>
 
-    <!-- The core could not hook the save names (an unknown game build, or an unresolved function):
-         extensions cannot keep data in the save. Raised once the world is up, through x4native.lua. -->
-    <cue name="x4native_SaveXmlUnavailable" instantiate="true">
+    <!-- The core could not hook the save names, and the extensions in event.param3 tried to register
+         one: they cannot keep data in the save. Raised once the world is up, through x4native.lua.
+         Unsupported: this game build's lookups are not known. Failed: they are, and hooking them failed. -->
+    <cue name="x4native_SaveXmlUnsupported" instantiate="true">
       <conditions>
-        <event_ui_triggered screen="'x4native'" control="'savexml_unavailable'" />
+        <event_ui_triggered screen="'x4native'" control="'savexml_unsupported'" />
       </conditions>
       <actions>
-        <show_help custom="'X4Native: extensions cannot keep their data in the save with this game version. Saving now drops the data this save carries for them. Update X4Native.'" />
+        <show_help custom="{70001,2001}.[event.param3]" />
+      </actions>
+    </cue>
+
+    <cue name="x4native_SaveXmlFailed" instantiate="true">
+      <conditions>
+        <event_ui_triggered screen="'x4native'" control="'savexml_failed'" />
+      </conditions>
+      <actions>
+        <show_help custom="{70001,2002}.[event.param3]" />
       </actions>
     </cue>
 

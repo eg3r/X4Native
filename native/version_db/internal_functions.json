@@ -604,6 +604,32 @@
         "byte_sig_note": "First 39 bytes. Register homes, sub rsp, the load of the count at +0x28 and the maximum-size constant. Wildcarded: stack immediate. matches once in X4.exe v9.00 build 900-611726 (RVA 0x000CB8C0)."
       },
       "900-611726": { "rva": "0x000CB8C0" }
+    },
+    "XmlNode_Destroy": {
+      "_find_hints": {
+        "method": "structural",
+        "steps": [
+          "1. Find XmlNodeVector_PushBack's counterpart: the destructor of a node's children vector loops over the children, calling one function with rcx = the child and then GameFree with the child",
+          "2. That first function is this one. Verify: it frees the 0x20-byte text block at [rcx+0x10], destroys the children vector at +0xC8 (freeing its heap storage when the capacity at +0xE8 is not 4), and tail-jumps to destroy the attribute vector at +0x18"
+        ],
+        "verify_strings": [],
+        "byte_sig": "48 89 5C 24 08 57 48 83 EC 20 48 8B 79 10 48 8B D9 48 85 FF 74 ?? 48 8B CF",
+        "byte_sig_note": "First 25 bytes. Register home, push rdi, sub rsp,20h, the load of the text block at +0x10. Wildcarded: branch displacement. matches once in X4.exe v9.00 build 900-611726 (RVA 0x000CB450)."
+      },
+      "900-611726": { "rva": "0x000CB450" }
+    },
+    "GameFree": {
+      "_find_hints": {
+        "method": "structural",
+        "steps": [
+          "1. GameAlloc's counterpart, placed just before it: a small function that returns at once for a null rcx",
+          "2. Verify: it runs the same thread-local allocator setup as GameAlloc (the byte at TLS slot +0x310, set to 1 before the setup call) and then calls the pool free with rcx = the pointer"
+        ],
+        "verify_strings": [],
+        "byte_sig": "48 85 C9 74 ?? 53 48 83 EC 20 48 8B D9 B9 10 03 00 00 65 48 8B 04 25 58 00 00 00",
+        "byte_sig_note": "First 27 bytes. Null check, push rbx, sub rsp,20h, the TLS slot offset 0x310 and the gs:[58h] read. Wildcarded: branch displacement. matches once in X4.exe v9.00 build 900-611726 (RVA 0x014B7100)."
+      },
+      "900-611726": { "rva": "0x014B7100" }
     }
   }
 }

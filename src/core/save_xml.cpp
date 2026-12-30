@@ -2,6 +2,7 @@
 
 #include <x4_manual_types.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstring>
 
@@ -41,12 +42,16 @@ std::atomic<const SaveXml::Table*>  SaveXml::s_table{nullptr};
 std::vector<std::unique_ptr<SaveXml::Table>> SaveXml::s_retired;
 std::atomic<int32_t>                SaveXml::s_first_added{0};
 std::atomic<bool>                   SaveXml::s_attached{false};
+std::atomic<bool>                   SaveXml::s_closed{false};
 std::atomic<SaveXml::FormatXMLNameFn> SaveXml::s_format_original{nullptr};
 std::atomic<SaveXml::LookupNameFn>  SaveXml::s_lookup_original{nullptr};
 std::atomic<SaveXml::LogFn>         SaveXml::s_log{nullptr};
 
 std::mutex                          SaveXml::s_miss_mutex;
 std::unordered_set<std::string, SaveXml::NameHash, SaveXml::NameEqual> SaveXml::s_missed;
+
+std::mutex                          SaveXml::s_unserved_mutex;
+std::vector<std::string>            SaveXml::s_unserved;
 
 /// Handle over the game's SaveXML namespace object and its built-in name
 /// table: one 24-byte entry per name the game knows, the name at +0x00 and its
@@ -94,6 +99,11 @@ void SaveXml::detach() {
 
 bool SaveXml::attached() { return s_attached.load(std::memory_order_acquire); }
 
+std::vector<std::string> SaveXml::unserved_extensions() {
+    std::lock_guard<std::mutex> lock(s_unserved_mutex);
+    return s_unserved;
+}
+
 void SaveXml::set_log(LogFn log) { s_log.store(log, std::memory_order_relaxed); }
 
 void SaveXml::log_line(const std::string& line) {
@@ -104,7 +114,14 @@ void SaveXml::log_line(const std::string& line) {
 int32_t SaveXml::register_name(const void* ns, const char* ext_id, const char* local_name,
                                const char** out_name) {
     if (out_name) *out_name = nullptr;
-    if (!attached()) return 0;
+    if (!attached()) {
+        if (ext_id && *ext_id) {
+            std::lock_guard<std::mutex> lock(s_unserved_mutex);
+            if (std::find(s_unserved.begin(), s_unserved.end(), ext_id) == s_unserved.end()) s_unserved.emplace_back(ext_id);
+        }
+        return 0;
+    }
+    if (s_closed.load(std::memory_order_acquire)) return 0;
 
     if (!ext_id || !*ext_id) {
         log_line("SaveXML: a registration arrived without a calling extension; refused");
@@ -154,6 +171,12 @@ int32_t SaveXml::register_name(const void* ns, const char* ext_id, const char* l
 
     int32_t first = s_first_added.load(std::memory_order_relaxed);
     if (first == 0) {
+        if (const char* dotted = game_name_with_separator(ns)) {
+            s_closed.store(true, std::memory_order_release);
+            log_line(std::string("SaveXML: the game's name '") + dotted + "' contains the separator '" + kSeparator +
+                     "', so extension names could not be told from the game's; no name is registered this session");
+            return 0;
+        }
         first = highest_game_number(SaveXmlHandle(ns)) + 1;
         if (first <= 0) return 0;
     }
@@ -180,6 +203,16 @@ int32_t SaveXml::register_name(const void* ns, const char* ext_id, const char* l
     log_line(std::string("SaveXML: ") + ext_id + " registered '" + full + "' = " + std::to_string(number));
     if (out_name) *out_name = published->names.back().c_str();
     return number;
+}
+
+const char* SaveXml::game_name_with_separator(const void* ns) {
+    if (!ns) return nullptr;
+    const SaveXmlHandle table(ns);
+    for (size_t i = 0; i < table.count(); ++i) {
+        const char* name = table.name(i);
+        if (name && carries_separator(name)) return name;
+    }
+    return nullptr;
 }
 
 int32_t SaveXml::game_number(const void* ns, const char* name) {
@@ -213,12 +246,12 @@ const char* SaveXml::format_xml_name(const int32_t* id) {
 }
 
 int32_t SaveXml::lookup_name(const char* name, const std::string* context) {
-    if (name && carries_separator(name)) {
-        const Table* table = s_table.load(std::memory_order_acquire);
-        if (table) {
-            const auto added = table->numbers.find(name);
-            if (added != table->numbers.end()) return added->second;
-        }
+    // A table exists only once the game's names were found free of the
+    // separator, so a name carrying it is an extension's.
+    const Table* table = s_table.load(std::memory_order_acquire);
+    if (table && name && carries_separator(name)) {
+        const auto added = table->numbers.find(name);
+        if (added != table->numbers.end()) return added->second;
 
         {
             std::lock_guard<std::mutex> lock(s_miss_mutex);

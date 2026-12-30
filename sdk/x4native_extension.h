@@ -334,11 +334,13 @@ typedef struct X4NativeAPI {
     int32_t (*savexml_lookup)(const char* game_name);
 
     // Save XML nodes. The core keeps the node layout; extensions build and read
-    // nodes through these calls only. A created node belongs to the game once
-    // appended to one of its nodes.
+    // nodes through these calls only. A created node is the extension's until
+    // it is appended to one of the game's nodes, and the game's from then on:
+    // destroy_node frees one that is never appended, and only such a one.
     void*       (*savexml_create_node)(int32_t element);
     int         (*savexml_set_attribute)(void* node, int32_t attribute, const char* value, void* _api_ptr);
     int         (*savexml_append_child)(void* parent, void* child);
+    void        (*savexml_destroy_node)(void* node);
     const char* (*savexml_get_attribute)(const void* node, int32_t attribute);
     int32_t     (*savexml_node_element)(const void* node);
     size_t      (*savexml_node_children)(const void* node, void** out, size_t capacity);

@@ -27,6 +27,22 @@ const uint8_t* entries(const void* node, size_t data, size_t capacity) {
         : at<const uint8_t*>(node, data);
 }
 
+// The text of a game std::string, read by its fields (save_xml_layout.h).
+const char* game_string(const uint8_t* string) {
+    return at<size_t>(string, X4_STRING_OFFSET_CAPACITY) > X4_STRING_INLINE_CAPACITY
+        ? at<const char*>(string, 0)
+        : reinterpret_cast<const char*>(string);
+}
+
+// The attribute for a log line: its name while the lookups are hooked, otherwise
+// its number, as the name is answered only through the hooked lookup.
+std::string attribute_label(int32_t attribute) {
+    if (SaveXml::attached()) {
+        if (const char* name = SaveXml::format_xml_name(&attribute)) return std::string("'") + name + "'";
+    }
+    return "attribute " + std::to_string(attribute);
+}
+
 } // namespace
 
 const X4GameFunctions* SaveXmlNode::s_game = nullptr;
@@ -59,17 +75,62 @@ void* SaveXmlNode::create(int32_t element) {
 
 bool SaveXmlNode::set_attribute(void* node, int32_t attribute, const char* value, const char* ext_id) {
     if (!node || !value || !s_game || !s_game->XmlNode_SetAttribute) return false;
-    if (const size_t size = std::strlen(value); size > kMaxValueBytes) {
+    const size_t size = std::strlen(value);
+    const char* refusal = nullptr;
+    std::string over;
+    if (size > kMaxValueBytes) {
+        over = "a value of " + std::to_string(size) + " bytes, over the limit of " + std::to_string(kMaxValueBytes);
+        refusal = over.c_str();
+    } else if (!xml_text(value, size)) {
+        refusal = "a value that is not XML text (invalid UTF-8, or a character XML does not allow)";
+    }
+    if (refusal) {
         if (s_log) {
-            const char* name = SaveXml::format_xml_name(&attribute);
-            const std::string line = std::string("SaveXML: ") + (ext_id ? ext_id : "an extension") + ": '" +
-                                     (name ? name : "") + "' refused a value of " + std::to_string(size) +
-                                     " bytes, over the save's limit of " + std::to_string(kMaxValueBytes);
+            const std::string line = std::string("SaveXML: ") + (ext_id ? ext_id : "an extension") + ": " +
+                                     attribute_label(attribute) + " refused " + refusal;
             s_log(line.c_str());
         }
         return false;
     }
     s_game->XmlNode_SetAttribute(node, attribute, value);
+    return true;
+}
+
+bool SaveXmlNode::xml_text(const char* value, size_t size) {
+    const auto* byte = reinterpret_cast<const uint8_t*>(value);
+    const auto* end = byte + size;
+    while (byte < end) {
+        const uint8_t lead = *byte;
+        uint32_t code = 0;
+        size_t length = 0;
+        if (lead < 0x80) {
+            code = lead;
+            length = 1;
+        } else if (lead >= 0xC2 && lead <= 0xDF) {
+            code = lead & 0x1Fu;
+            length = 2;
+        } else if (lead >= 0xE0 && lead <= 0xEF) {
+            code = lead & 0x0Fu;
+            length = 3;
+        } else if (lead >= 0xF0 && lead <= 0xF4) {
+            code = lead & 0x07u;
+            length = 4;
+        } else {
+            return false;
+        }
+        if (static_cast<size_t>(end - byte) < length) return false;
+        for (size_t i = 1; i < length; ++i) {
+            if ((byte[i] & 0xC0u) != 0x80u) return false;
+            code = (code << 6) | (byte[i] & 0x3Fu);
+        }
+        // Overlong forms: the shortest encoding of each length starts here.
+        if ((length == 3 && code < 0x800) || (length == 4 && code < 0x10000)) return false;
+        const bool allowed = code == 0x09 || code == 0x0A || code == 0x0D ||
+                             (code >= 0x20 && code <= 0xD7FF) || (code >= 0xE000 && code <= 0xFFFD) ||
+                             (code >= 0x10000 && code <= 0x10FFFF);
+        if (!allowed) return false;
+        byte += length;
+    }
     return true;
 }
 
@@ -80,6 +141,12 @@ bool SaveXmlNode::append_child(void* parent, void* child) {
     return true;
 }
 
+void SaveXmlNode::destroy(void* node) {
+    if (!node || !s_game || !s_game->XmlNode_Destroy || !s_game->GameFree) return;
+    s_game->XmlNode_Destroy(node);
+    s_game->GameFree(node);
+}
+
 const char* SaveXmlNode::get_attribute(const void* node, int32_t attribute) {
     if (!node) return nullptr;
     const size_t count = at<size_t>(node, X4_XML_NODE_OFFSET_ATTRIBUTE_COUNT);
@@ -88,7 +155,7 @@ const char* SaveXmlNode::get_attribute(const void* node, int32_t attribute) {
     for (size_t i = 0; i < count; ++i) {
         const uint8_t* entry = data + i * X4_XML_ATTRIBUTE_SIZE;
         if (at<int32_t>(entry, X4_XML_ATTRIBUTE_OFFSET_ID) == attribute) {
-            return at<std::string>(entry, X4_XML_ATTRIBUTE_OFFSET_VALUE).c_str();
+            return game_string(entry + X4_XML_ATTRIBUTE_OFFSET_VALUE);
         }
     }
     return nullptr;

@@ -44,3 +44,10 @@
 #define X4_XML_ATTRIBUTE_SIZE           0x28        /* bytes per attribute */
 #define X4_XML_ATTRIBUTE_OFFSET_ID      0x00        /* int32 — the attribute's SaveXML number */
 #define X4_XML_ATTRIBUTE_OFFSET_VALUE   0x08        /* std::string — the attribute's value */
+
+// The game's std::string (MSVC x64, release runtime): a 16-byte buffer that holds
+// the text while it fits, otherwise a pointer to it; the size and the capacity
+// follow. Read by these fields, never as the core's own std::string, whose layout
+// differs in a debug build.
+#define X4_STRING_OFFSET_CAPACITY       0x18        /* size_t — the string's capacity */
+#define X4_STRING_INLINE_CAPACITY       15          /* the capacity while the text is in the buffer */

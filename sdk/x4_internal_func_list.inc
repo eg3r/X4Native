@@ -338,3 +338,13 @@ X4_FUNC(void, XmlNode_SetAttribute, (void* node, int32_t id, const char* value))
 // appends each <blacklist> node to its parent's children with it.
 // Verified: v9.00 build 900-611726, RVA 0x000CB8C0. Per-build RVA from version_db.
 X4_FUNC(void, XmlNodeVector_PushBack, (void* vector, void* const* item))
+
+// XmlNode_Destroy — destroys a save XML node's contents: its text, its attributes, and its
+// children, each destroyed in turn and freed with GameFree. The node's own storage stays the
+// caller's. The children vector's destructor calls it for every child.
+// Verified: v9.00 build 900-611726, RVA 0x000CB450. Per-build RVA from version_db.
+X4_FUNC(void, XmlNode_Destroy, (void* node))
+
+// GameFree — frees memory from GameAlloc. A null pointer is ignored.
+// Verified: v9.00 build 900-611726, RVA 0x014B7100. Per-build RVA from version_db.
+X4_FUNC(void, GameFree, (void* ptr))

@@ -826,7 +826,7 @@ static int api_save_ready() {
     return save_call(0, [] { return SaveStore::ready() ? 1 : 0; });
 }
 
-// The SaveXML namespace as the game holds it now: null until the game has built it.
+// The game's SaveXML namespace, read through the global that holds it.
 static int32_t api_savexml_register(const char* local_name, void* api_ptr, const char** out_name) {
     if (out_name) *out_name = nullptr;
     const char* ext_id = ext_id_from_api(api_ptr);
@@ -845,6 +845,8 @@ static int api_savexml_set_attribute(void* node, int32_t attribute, const char* 
 static int api_savexml_append_child(void* parent, void* child) {
     return SaveXmlNode::append_child(parent, child) ? 1 : 0;
 }
+
+static void api_savexml_destroy_node(void* node) { SaveXmlNode::destroy(node); }
 
 static const char* api_savexml_get_attribute(const void* node, int32_t attribute) {
     return SaveXmlNode::get_attribute(node, attribute);
@@ -905,6 +907,7 @@ void ExtensionManager::fill_api(X4NativeAPI& api, ExtensionInfo& ext) {
     api.savexml_create_node       = api_savexml_create_node;
     api.savexml_set_attribute     = api_savexml_set_attribute;
     api.savexml_append_child      = api_savexml_append_child;
+    api.savexml_destroy_node      = api_savexml_destroy_node;
     api.savexml_get_attribute     = api_savexml_get_attribute;
     api.savexml_node_element      = api_savexml_node_element;
     api.savexml_node_children     = api_savexml_node_children;

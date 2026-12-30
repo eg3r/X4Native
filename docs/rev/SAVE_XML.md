@@ -61,8 +61,9 @@ if (const auto tag = x4n::savexml::register_tag("my_element")) { /* build nodes 
 - **One table for every extension**, in the core. A name registered again by the same extension keeps its number; the same local name from two extensions gets two names and two numbers.
 - **A new name gets the next number above the game's highest.** Numbers are given out first come first served for the life of the core; they never reach the file, which holds names, so they may differ between sessions.
 - **The core hooks both lookups** with MinHook and answers an added name or number before the game's. Every name without the separator, and every number below the first added, goes to the game unchanged, without a lock or an allocation.
+- **No game name may carry the separator.** The first registration checks every name in the game's table for it. If one carries it, the core logs that name and registers nothing for the session, and both lookups go to the game alone, so no game data is taken for an extension's.
 - **An id or local name that is not a valid XML name is refused**, and so is one carrying the separator; the call returns 0 and the log names the id and the reason.
-- **Registration fails, returning no tag,** when the two hooks are not both installed: a missing RVA, or the build-mismatch safe mode. The core then logs it, and once the world is up shows the player a notice that extensions cannot keep their data in the save this session.
+- **Registration fails, returning no tag,** when the two hooks are not both installed: a missing RVA, or the build-mismatch safe mode. The core then logs it. Once the world is up, and only if an extension tried to register a name, it shows the player a notice naming those extensions and the cause: a game version X4Native does not support yet, or hooks that failed to install. The texts are on page 70001 of `t/0001-L044.xml`.
 - **Treat missing data as a first run.** A save may carry none of an extension's data: it was made before the extension was installed, while the extension was removed, or in a session without the hooks, whose next save drops what the loaded save carried. An extension that finds nothing starts as it would in a new game.
 - **Register at `x4native_init`.** A save's names are resolved while its file is parsed, before any list, station or other object is read from the nodes; a name registered later is not recognized in that save. Extensions are initialised again on every save load, before the world loads (`docs/ARCHITECTURE.md`, "Save-Load Lifecycle"), and the table lives for the life of the core, so a name registered once is known to every later save.
 - **Each registration is logged with its owner**, and a load that holds data from an extension that is not loaded logs it once per name per load:
@@ -78,18 +79,19 @@ The calls are `X4NativeAPI::savexml_register` and `X4NativeAPI::savexml_lookup`,
 
 ## 5. Building and reading a node
 
-An extension builds and reads nodes through `x4n::savexml`, and the core builds them the way the game's own writers do, so the game frees a node with the rest of the save once it is appended to one of the game's nodes. The node layout is MSVC's layout of a small vector and a `std::string`, so it stays inside the core (`src/core/save_xml_layout.h`) and is not part of the SDK.
+An extension builds and reads nodes through `x4n::savexml`, and the core builds them the way the game's own writers do. A node from `create_node` is the extension's until it is appended to one of the game's nodes, and the game's from then on: the game frees it with the rest of the save. A node that is never appended, for example after an error on the way, is freed with `destroy_node`, the way the game frees a child: `XmlNode_Destroy` (`0x1400CB450`), which destroys its text, its attributes and its children, then `GameFree` (`0x1414B7100`). An appended node is never passed to `destroy_node`. The node layout is MSVC's layout of a small vector and a `std::string`, so it stays inside the core (`src/core/save_xml_layout.h`) and is not part of the SDK.
 
 | Call | Does |
 |------|------|
 | `create_node(element)` | a new element node, or null |
 | `set_attribute(node, attribute, value)` | sets or replaces an attribute |
-| `append_child(parent, child)` | appends a child |
+| `append_child(parent, child)` | appends a child, which the game owns from then on |
+| `destroy_node(node)` | frees a node that was never appended, with everything under it |
 | `get_attribute(node, attribute)` | the attribute's value, owned by the node, or null |
 | `element(node)` | the element number; 0 for a text node |
 | `children(node)` | the children, in order |
 
-**A value is at most 10,000,000 bytes.** That is libxml2's `XML_MAX_TEXT_LENGTH`, and the game's save reader is created without the option that lifts it, so a longer value would break the load. `set_attribute` refuses one and logs the extension and the attribute; larger data is split across several attributes or child nodes by the extension.
+**A value is XML text of at most 8,000,000 bytes.** libxml2 refuses a value over its `XML_MAX_TEXT_LENGTH`, 10,000,000 bytes, as the game's save reader is created without the option that lifts it; the cap leaves a margin under it. libxml2 also refuses invalid UTF-8 and every character XML 1.0 does not allow, which leaves tab, line feed, carriage return, U+0020 to U+D7FF, U+E000 to U+FFFD and U+10000 to U+10FFFF. `set_attribute` refuses a value that breaks either rule and logs the extension and the attribute, so nothing it stores can stop a save from loading. Larger data is split across several attributes or child nodes by the extension, and binary data is encoded by it first.
 
 ```cpp
 void* rules = x4n::savexml::create_node(rules_tag->number());
@@ -123,7 +125,7 @@ What no extension can do safely alone is number its names, because the numbers a
 - **Without the core,** each extension hooks both lookups itself, and the detours chain. Each picks numbers above the game's highest on its own, so two extensions take the same number for different names. Both extensions' nodes are then written under one name and read back as one number, and each extension reads the other's data as its own. The game skips nothing, because every node carries a valid number: the corruption crosses extensions and nothing reports it.
 - **With the core,** there is one table and one pair of hooks. A name is stored under the caller's id, so the same local name from two extensions is two names with two numbers. A name the game adds in a later build cannot collide with an added one either, because every added name carries the separator and no game name does. The hooks are installed both or neither, and the originals are attached before either hook is enabled.
 
-The core takes the shared, collision-prone part and does it once; each extension keeps what is its own, the nodes it builds. The detours cost the game nothing: a game name, or a game number below the first added, is answered by the game without a table read, a lock or an allocation.
+The core takes the shared, collision-prone part and does it once; each extension keeps what is its own, the nodes it builds. The detours cost the game one atomic load per number and one `strchr` per name: a game name, or a game number below the first added, is answered by the game without a table read, a lock or an allocation. Measured on a save with 51 million names, that is about 0.01 s per save and 0.06 s per load.
 
 | Owner | Guarantees |
 |-------|------------|

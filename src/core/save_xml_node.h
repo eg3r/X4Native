@@ -5,7 +5,8 @@
 // An extension builds and reads the nodes of a save through these calls; the
 // node layout stays here (save_xml_layout.h). Nodes are built as the game's own
 // writers build them: allocated with GameAlloc, so the game frees them with the
-// rest of the save once appended to one of its nodes.
+// rest of the save once appended to one of its nodes. A node that is never
+// appended is the extension's to free, with destroy.
 //
 // Free of MinHook and of the logger so the logic can be tested on its own;
 // core.cpp hands it the game's functions and the log sink.
@@ -30,16 +31,28 @@ public:
     /// A new element node, or null when the game's functions are not resolved.
     static void* create(int32_t element);
 
-    /// The longest value a save can carry: libxml2's XML_MAX_TEXT_LENGTH, as
-    /// the game's reader is created without the huge-document option.
-    static constexpr size_t kMaxValueBytes = 10000000;
+    /// The longest value an extension may store. libxml2 refuses a value over
+    /// XML_MAX_TEXT_LENGTH, 10,000,000 bytes, as the game's reader is created
+    /// without the huge-document option; this leaves a margin under it.
+    static constexpr size_t kMaxValueBytes = 8000000;
 
-    /// Sets or replaces an attribute. False for a null node or value, and for a
-    /// value over kMaxValueBytes, which is refused and logged with `ext_id`.
+    /// Sets or replaces an attribute. False for a null node or value. A value
+    /// over kMaxValueBytes, or one that is not XML text (see xml_text), is
+    /// refused and logged with `ext_id`.
     static bool set_attribute(void* node, int32_t attribute, const char* value, const char* ext_id);
+
+    /// Whether `size` bytes at `value` are UTF-8 whose every character XML 1.0
+    /// allows: tab, line feed, carriage return, U+0020 to U+D7FF, U+E000 to
+    /// U+FFFD and U+10000 to U+10FFFF. libxml2 refuses a save holding any other.
+    static bool xml_text(const char* value, size_t size);
 
     /// Appends `child` to `parent`'s children. False when either is null.
     static bool append_child(void* parent, void* child);
+
+    /// Frees a node that was never appended, with everything under it, as the
+    /// game frees a child: XmlNode_Destroy, then GameFree. Does nothing for a
+    /// null node, or while either function is unresolved.
+    static void destroy(void* node);
 
     /// The attribute's value, owned by the node, or null.
     static const char* get_attribute(const void* node, int32_t attribute);
