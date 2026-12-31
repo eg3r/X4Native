@@ -39,6 +39,7 @@ extern "C" __declspec(dllexport) int x4native_api_version(void);
 | Runtime offsets | `offsets` — pre-computed version-dependent values (read via `x4n::offsets()`) |
 | Settings | `get_setting_bool/number/string` and `set_setting_bool/number/string` — per-extension user settings (wrapped by `x4n::settings`) |
 | Save data | `save_set/get/remove/clear` and `save_ready` — per-extension values stored in the savegame, readable from `on_save_data_ready` on; wrapped by `x4n::save` |
+| SaveXML names | `savexml_register(local_name, api_ptr, out_name)` and `savexml_lookup(game_name)` — the extension's prefixed save names, handed back through `out_name`, and the game's own numbers; `savexml_create_node`, `savexml_set_attribute`, `savexml_append_child`, `savexml_destroy_node`, `savexml_get_attribute`, `savexml_node_element` and `savexml_node_children` — the save XML nodes (wrapped by `x4n::savexml`) |
 | Reserved | `_reserved[N]` trailing slots for future additions without breaking ABI |
 
 Everything prefixed with `_` is framework-managed. Extensions read through the `x4n::` wrappers; the C ABI is only meant to be stable, not ergonomic.
@@ -63,7 +64,7 @@ Everything prefixed with `_` is framework-managed. Extensions read through the `
 | Extension crashes game | SEH wrapping + auto-disable of crashing extensions |
 | LuaJIT state corruption | Minimize direct `lua_State` access; prefer event-based communication |
 | Online features disabled | Already happens with Protected UI Mode off; documented clearly |
-| Save corruption | Store per-game values through `x4n::save`: the game writes and reads them itself, as a savegame variable of the X4Native UI addon, and X4Native encodes every key and value so the save stays loadable. Never write a save file directly. Use stash for session data |
+| Save corruption | Store per-game values through `x4n::save`: the game writes and reads them itself, as a savegame variable of the X4Native UI addon, and X4Native encodes every key and value so the save stays loadable. Data that belongs beside the game's own XML goes through `x4n::savexml`: the extension's own prefixed elements and attributes, never changing or removing what the game wrote. Either way, treat a save without the extension's data as a first run (docs/rev/SAVE_XML.md). Never write a save file directly. Use stash for session data |
 | Malicious extensions | Clear documentation that extensions run with full process access |
 
 ---

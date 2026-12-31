@@ -687,6 +687,22 @@ typedef struct alignas(16) X4PlanEntry {
 #define X4_SCRIPT_COMMAND_FIND_SELL_OFFER  0x7B0    /* find_sell_offer — the searching controllable buys */
 #define X4_SCRIPT_COMMAND_FIND_BUY_OFFER   0x74E    /* find_buy_offer — the searching controllable sells */
 
+// ======== SAVE XML ========================================================
+// The SaveXML lookup namespace: the fixed table of element and attribute names a
+// save's XML nodes carry as numbers. Consumed by the core's save-name table
+// behind x4n_savexml.h. See docs/rev/SAVE_XML.md.
+// Verified against X4.exe v9.00 build 900-634655 —
+//   LookupKeyName_FormatXMLName (RVA 0x00122550) loads the namespace from the slot
+//   below, takes the count at +0x17880 and binary-searches the entries at +0xFB10
+//   by the int32 at entry+0x10, returning the name pointer at entry+0;
+//   LookupKeyName_LookupName (RVA 0x00123690) loads the same slot.
+#define X4_RVA_SAVEXML_NAMESPACE        0x06CF15D8  /* void** — pointer slot for the SaveXML namespace object */
+#define X4_SAVEXML_OFFSET_ENTRIES       0xFB10      /* the entries, inline, sorted by id */
+#define X4_SAVEXML_OFFSET_ENTRY_COUNT   0x17880     /* size_t — the number of entries */
+#define X4_SAVEXML_ENTRY_SIZE           0x18        /* bytes per entry */
+#define X4_SAVEXML_ENTRY_OFFSET_NAME    0x00        /* const char* — the name */
+#define X4_SAVEXML_ENTRY_OFFSET_ID      0x10        /* int32 — the number the name stands for */
+
 // ======== SECTOR RESOURCE AREAS ===========================================
 // ResourceArea children of a Sector, used for unfiltered resource yield access.
 // GetDiscoveredSectorResources (FFI) has a player discovery filter at RA+0x1D0.

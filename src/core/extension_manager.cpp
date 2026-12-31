@@ -4,12 +4,15 @@
 #include "game_api.h"
 #include "hook_manager.h"
 #include "save_store.h"
+#include "save_xml.h"
+#include "save_xml_node.h"
 #include "settings_manager.h"
 #include "x4native_defs.h"
 
 #include <x4_game_types.h>
 #include <x4_game_func_table.h>
 #include <x4_game_offsets.h>
+#include <x4_manual_types.h>
 
 // Runtime-resolved offsets populated by core.cpp::populate_offsets()
 extern X4GameOffsets s_offsets;
@@ -779,7 +782,8 @@ static void api_set_setting_string(const char* key, const char* value, void* api
 }
 
 // Save data wrappers — values are scoped to the calling extension's id. The
-// store allocates, so each call is guarded: no exception leaves the core.
+// store and the SaveXML calls below allocate, so each call that does is
+// guarded: no exception leaves the core.
 template <typename Fn, typename Result>
 static Result save_call(Result on_error, Fn&& fn) noexcept {
     try {
@@ -823,6 +827,51 @@ static int api_save_ready() {
     return save_call(0, [] { return SaveStore::ready() ? 1 : 0; });
 }
 
+// The game's SaveXML namespace, read through the global that holds it. Null
+// while the lookups are not hooked: only their code confirms where the global is.
+static const void* savexml_namespace() {
+    if (!SaveXml::attached() || !s_offsets.savexml_namespace) return nullptr;
+    return *static_cast<void* const*>(s_offsets.savexml_namespace);
+}
+
+static int32_t api_savexml_register(const char* local_name, void* api_ptr, const char** out_name) {
+    if (out_name) *out_name = nullptr;
+    return save_call(int32_t{0}, [&] {
+        const char* ext_id = ext_id_from_api(api_ptr);
+        return ext_id ? SaveXml::register_name(savexml_namespace(), ext_id, local_name, out_name) : 0;
+    });
+}
+
+static void* api_savexml_create_node(int32_t element) {
+    return save_call(static_cast<void*>(nullptr), [&] { return SaveXmlNode::create(element); });
+}
+
+static int api_savexml_set_attribute(void* node, int32_t attribute, const char* value, void* api_ptr) {
+    return save_call(0, [&] {
+        return SaveXmlNode::set_attribute(node, attribute, value, ext_id_from_api(api_ptr)) ? 1 : 0;
+    });
+}
+
+static int api_savexml_append_child(void* parent, void* child) {
+    return save_call(0, [&] { return SaveXmlNode::append_child(parent, child) ? 1 : 0; });
+}
+
+static void api_savexml_destroy_node(void* node) { SaveXmlNode::destroy(node); }
+
+static const char* api_savexml_get_attribute(const void* node, int32_t attribute) {
+    return SaveXmlNode::get_attribute(node, attribute);
+}
+
+static int32_t api_savexml_node_element(const void* node) { return SaveXmlNode::element(node); }
+
+static size_t api_savexml_node_children(const void* node, void** out, size_t capacity) {
+    return SaveXmlNode::children(node, out, capacity);
+}
+
+static int32_t api_savexml_lookup(const char* game_name) {
+    return SaveXml::game_number(savexml_namespace(), game_name);
+}
+
 void ExtensionManager::fill_api(X4NativeAPI& api, ExtensionInfo& ext) {
     s_game_ver_cache = s_game_version.c_str();
 
@@ -861,6 +910,15 @@ void ExtensionManager::fill_api(X4NativeAPI& api, ExtensionInfo& ext) {
     api.save_remove               = api_save_remove;
     api.save_clear                = api_save_clear;
     api.save_ready                = api_save_ready;
+    api.savexml_register          = api_savexml_register;
+    api.savexml_lookup            = api_savexml_lookup;
+    api.savexml_create_node       = api_savexml_create_node;
+    api.savexml_set_attribute     = api_savexml_set_attribute;
+    api.savexml_append_child      = api_savexml_append_child;
+    api.savexml_destroy_node      = api_savexml_destroy_node;
+    api.savexml_get_attribute     = api_savexml_get_attribute;
+    api.savexml_node_element      = api_savexml_node_element;
+    api.savexml_node_children     = api_savexml_node_children;
     api._ext_id               = ext.extension_id.c_str();
     api._ext_display_name     = ext.display_name.c_str();
     api._ext_priority         = static_cast<intptr_t>(ext.priority);

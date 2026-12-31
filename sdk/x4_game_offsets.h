@@ -144,6 +144,9 @@ typedef struct X4GameOffsets {
     // === Per-build ids ===
     uint32_t  script_command_find_sell_offer; // X4_SCRIPT_COMMAND_FIND_SELL_OFFER
     uint32_t  script_command_find_buy_offer;  // X4_SCRIPT_COMMAND_FIND_BUY_OFFER
+
+    // === Save XML ===
+    void*     savexml_namespace;           // X4_RVA_SAVEXML_NAMESPACE (pointer slot: deref for the namespace)
 } X4GameOffsets;
 
 #ifdef __cplusplus
