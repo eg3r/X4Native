@@ -49,5 +49,6 @@
 // the text while it fits, otherwise a pointer to it; the size and the capacity
 // follow. Read by these fields, never as the core's own std::string, whose layout
 // differs in a debug build.
+#define X4_STRING_OFFSET_SIZE           0x10        /* size_t — the text's length */
 #define X4_STRING_OFFSET_CAPACITY       0x18        /* size_t — the string's capacity */
 #define X4_STRING_INLINE_CAPACITY       15          /* the capacity while the text is in the buffer */

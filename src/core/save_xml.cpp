@@ -1,4 +1,5 @@
 #include "save_xml.h"
+#include "logger.h"
 
 #include <x4_manual_types.h>
 
@@ -42,10 +43,11 @@ std::atomic<const SaveXml::Table*>  SaveXml::s_table{nullptr};
 std::vector<std::unique_ptr<SaveXml::Table>> SaveXml::s_retired;
 std::atomic<int32_t>                SaveXml::s_first_added{0};
 std::atomic<bool>                   SaveXml::s_attached{false};
-std::atomic<bool>                   SaveXml::s_closed{false};
+std::atomic<const void*>            SaveXml::s_namespace{nullptr};
+std::once_flag                      SaveXml::s_separator_once;
+bool                                SaveXml::s_separator_free = false;
 std::atomic<SaveXml::FormatXMLNameFn> SaveXml::s_format_original{nullptr};
 std::atomic<SaveXml::LookupNameFn>  SaveXml::s_lookup_original{nullptr};
-std::atomic<SaveXml::LogFn>         SaveXml::s_log{nullptr};
 
 std::mutex                          SaveXml::s_miss_mutex;
 std::unordered_set<std::string, SaveXml::NameHash, SaveXml::NameEqual> SaveXml::s_missed;
@@ -82,16 +84,17 @@ static int32_t highest_game_number(SaveXmlHandle table) {
     return highest;
 }
 
-void SaveXml::attach(FormatXMLNameFn format, LookupNameFn lookup) {
+void SaveXml::attach(FormatXMLNameFn format, LookupNameFn lookup, const void* ns) {
+    s_namespace = ns;
     s_format_original = format;
     s_lookup_original = lookup;
     s_attached = true;
 }
 
-void SaveXml::detach() {
-    // The originals and the tables stay: a detour may be inside one while the
-    // core removes the hooks. Nothing frees them before the process exits.
+void SaveXml::detach(FormatXMLNameFn format, LookupNameFn lookup) {
     s_attached = false;
+    s_format_original = format;
+    s_lookup_original = lookup;
 
     std::lock_guard<std::mutex> miss_lock(s_miss_mutex);
     s_missed.clear();
@@ -104,13 +107,6 @@ std::vector<std::string> SaveXml::unserved_extensions() {
     return s_unserved;
 }
 
-void SaveXml::set_log(LogFn log) { s_log.store(log, std::memory_order_relaxed); }
-
-void SaveXml::log_line(const std::string& line) {
-    const LogFn sink = s_log.load(std::memory_order_relaxed);
-    if (sink) sink(line.c_str());
-}
-
 int32_t SaveXml::register_name(const void* ns, const char* ext_id, const char* local_name,
                                const char** out_name) {
     if (out_name) *out_name = nullptr;
@@ -121,37 +117,34 @@ int32_t SaveXml::register_name(const void* ns, const char* ext_id, const char* l
         }
         return 0;
     }
-    if (s_closed.load(std::memory_order_acquire)) return 0;
 
     if (!ext_id || !*ext_id) {
-        log_line("SaveXML: a registration arrived without a calling extension; refused");
+        Logger::warn("SaveXML: a registration arrived without a calling extension; refused");
         return 0;
     }
     if (!valid_xml_name(ext_id)) {
-        log_line(std::string("SaveXML: extension id '") + ext_id +
-                 "' refused: not a valid XML name, so its names cannot be written to a save");
+        Logger::warn("SaveXML: extension id '{}' refused: not a valid XML name, so its names cannot be written to a save",
+                     ext_id);
         return 0;
     }
     if (carries_separator(ext_id)) {
-        log_line(std::string("SaveXML: extension id '") + ext_id + "' refused: it contains the separator '" +
-                 kSeparator + "'");
+        Logger::warn("SaveXML: extension id '{}' refused: it contains the separator '{}'", ext_id, kSeparator);
         return 0;
     }
     if (!local_name || !*local_name) {
-        log_line(std::string("SaveXML: ") + ext_id + ": an empty local name refused");
+        Logger::warn("SaveXML: {}: an empty local name refused", ext_id);
         return 0;
     }
     if (!valid_xml_name(local_name)) {
-        log_line(std::string("SaveXML: ") + ext_id + ": local name '" + local_name +
-                 "' refused: not a valid XML name");
+        Logger::warn("SaveXML: {}: local name '{}' refused: not a valid XML name", ext_id, local_name);
         return 0;
     }
     if (carries_separator(local_name)) {
-        log_line(std::string("SaveXML: ") + ext_id + ": local name '" + local_name +
-                 "' refused: it contains the separator '" + kSeparator + "'");
+        Logger::warn("SaveXML: {}: local name '{}' refused: it contains the separator '{}'", ext_id, local_name,
+                     kSeparator);
         return 0;
     }
-    if (!ns) return 0;
+    if (!ns || !separator_free()) return 0;
 
     std::string full(ext_id);
     full.push_back(kSeparator);
@@ -171,12 +164,6 @@ int32_t SaveXml::register_name(const void* ns, const char* ext_id, const char* l
 
     int32_t first = s_first_added.load(std::memory_order_relaxed);
     if (first == 0) {
-        if (const char* dotted = game_name_with_separator(ns)) {
-            s_closed.store(true, std::memory_order_release);
-            log_line(std::string("SaveXML: the game's name '") + dotted + "' contains the separator '" + kSeparator +
-                     "', so extension names could not be told from the game's; no name is registered this session");
-            return 0;
-        }
         first = highest_game_number(SaveXmlHandle(ns)) + 1;
         if (first <= 0) return 0;
     }
@@ -200,7 +187,7 @@ int32_t SaveXml::register_name(const void* ns, const char* ext_id, const char* l
     s_table.store(published, std::memory_order_release);
     s_first_added.store(first, std::memory_order_release);
 
-    log_line(std::string("SaveXML: ") + ext_id + " registered '" + full + "' = " + std::to_string(number));
+    Logger::info("SaveXML: {} registered '{}' = {}", ext_id, full, number);
     if (out_name) *out_name = published->names.back().c_str();
     return number;
 }
@@ -213,6 +200,23 @@ const char* SaveXml::game_name_with_separator(const void* ns) {
         if (name && carries_separator(name)) return name;
     }
     return nullptr;
+}
+
+bool SaveXml::separator_free() {
+    std::call_once(s_separator_once, [] {
+        const void* ns = s_namespace.load(std::memory_order_acquire);
+        if (!ns) {
+            Logger::warn("SaveXML: the game's names could not be read; no name is registered this session");
+            return;
+        }
+        if (const char* dotted = game_name_with_separator(ns)) {
+            Logger::warn("SaveXML: the game's name '{}' contains the separator '{}', so extension names could not be "
+                         "told from the game's; no name is registered this session", dotted, kSeparator);
+            return;
+        }
+        s_separator_free = true;
+    });
+    return s_separator_free;
 }
 
 int32_t SaveXml::game_number(const void* ns, const char* name) {
@@ -231,6 +235,12 @@ void SaveXml::begin_load() {
     s_missed.clear();
 }
 
+const char* SaveXml::name_of(int32_t number) {
+    if (number <= 0 || !attached()) return nullptr;
+    const char* name = format_xml_name(&number);
+    return name && *name ? name : nullptr;
+}
+
 const char* SaveXml::format_xml_name(const int32_t* id) {
     if (id) {
         const int32_t first = s_first_added.load(std::memory_order_acquire);
@@ -246,26 +256,37 @@ const char* SaveXml::format_xml_name(const int32_t* id) {
 }
 
 int32_t SaveXml::lookup_name(const char* name, const std::string* context) {
-    // A table exists only once the game's names were found free of the
-    // separator, so a name carrying it is an extension's.
-    const Table* table = s_table.load(std::memory_order_acquire);
-    if (table && name && carries_separator(name)) {
-        const auto added = table->numbers.find(name);
-        if (added != table->numbers.end()) return added->second;
-
-        {
-            std::lock_guard<std::mutex> lock(s_miss_mutex);
-            if (s_missed.find(std::string_view(name)) != s_missed.end()) return 0;
-            s_missed.emplace(name);
+    // No game name carries the separator, so a name that does is an extension's,
+    // whether or not any extension registered a name this session.
+    if (name && carries_separator(name)) {
+        // The logging behind these can run out of memory, and no exception may
+        // reach the game.
+        try {
+            if (separator_free()) return added_number(name);
+        } catch (...) {
+            return 0;
         }
-
-        const char* separator = std::strchr(name, kSeparator);
-        const std::string missing(name, static_cast<size_t>(separator - name));
-        log_line(std::string("SaveXML: save contains data from '") + missing + "' (not loaded): '" + name +
-                 "' skipped, it is dropped on the next save");
-        return 0;
     }
     return s_lookup_original.load()(name, context);
+}
+
+int32_t SaveXml::added_number(const char* name) {
+    if (const Table* table = s_table.load(std::memory_order_acquire)) {
+        const auto added = table->numbers.find(name);
+        if (added != table->numbers.end()) return added->second;
+    }
+
+    {
+        std::lock_guard<std::mutex> lock(s_miss_mutex);
+        if (s_missed.find(std::string_view(name)) != s_missed.end()) return 0;
+        s_missed.emplace(name);
+    }
+
+    const char* separator = std::strchr(name, kSeparator);
+    const std::string missing(name, static_cast<size_t>(separator - name));
+    Logger::info("SaveXML: save contains data from '{}' (not loaded): '{}' skipped, it is dropped on the next save",
+                 missing, name);
+    return 0;
 }
 
 } // namespace x4n

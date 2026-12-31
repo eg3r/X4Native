@@ -90,6 +90,7 @@ inline std::optional<SaveXmlTag> register_tag(const char* local_name) {
 }
 
 /// The game's own number for a name the game owns, or 0. Registers nothing.
+/// Check for 0: a later game build may have dropped the name.
 inline int32_t game_number(const char* game_name) {
     auto* api = detail::g_api;
     if (!api || !api->savexml_lookup || !game_name) return 0;
@@ -103,17 +104,23 @@ inline int32_t game_number(const char* game_name) {
 // is never appended, and only such a one.
 // ---------------------------------------------------------------------------
 
-/// A new element node, or null.
+/// A new element node. Null when it cannot be made, and for a number without a
+/// name, such as the 0 of a name that was not found.
 inline void* create_node(int32_t element) {
     auto* api = detail::g_api;
     return api && api->savexml_create_node ? api->savexml_create_node(element) : nullptr;
 }
 
-/// Sets or replaces an attribute. False when it cannot be set. A value the
-/// save could not load back is refused and logged: one over 8,000,000 bytes,
-/// one that is not valid UTF-8, or one holding a character XML 1.0 does not
-/// allow (a control character other than tab, line feed and carriage return).
-/// Encode binary data before storing it.
+/// Sets or replaces an attribute. False when it cannot be set. A number without
+/// a name, such as the 0 of a name that was not found, is refused: the game
+/// could not write the save. So is a value the save could not load back, and the
+/// attribute then keeps the value it had: one that takes the element with all its
+/// attributes over 8,000,000 bytes in the save file, one that is not valid UTF-8,
+/// or one holding a character XML 1.0 does not allow (a control character other
+/// than tab, line feed and carriage return). A quote or a line feed takes 6 bytes
+/// in the file. Each refusal is logged once per session.
+/// Split large data across child elements, not across attributes, and encode
+/// binary data before storing it.
 inline bool set_attribute(void* node, int32_t attribute, const char* value) {
     auto* api = detail::g_api;
     return api && api->savexml_set_attribute && api->savexml_set_attribute(node, attribute, value, api) != 0;
@@ -132,7 +139,8 @@ inline void destroy_node(void* node) {
     if (api && api->savexml_destroy_node) api->savexml_destroy_node(node);
 }
 
-/// The attribute's value, owned by the node, or null.
+/// The attribute's value, or null. Copy it to keep it: it is valid until an
+/// attribute of the node is set or the node is freed.
 inline const char* get_attribute(const void* node, int32_t attribute) {
     auto* api = detail::g_api;
     return api && api->savexml_get_attribute ? api->savexml_get_attribute(node, attribute) : nullptr;
@@ -147,7 +155,9 @@ inline int32_t element(const void* node) {
 /// The node's children, in order.
 inline std::vector<void*> children(const void* node) {
     auto* api = detail::g_api;
-    if (!api || !api->savexml_node_children) return {};
+    // savexml_node_children is the first call past the end of the struct of core
+    // 9.0.0-611726. The one before it is null there, so it is checked as well.
+    if (!api || !api->savexml_node_element || !api->savexml_node_children) return {};
     std::vector<void*> out(api->savexml_node_children(node, nullptr, 0));
     if (!out.empty()) out.resize(api->savexml_node_children(node, out.data(), out.size()));
     return out;

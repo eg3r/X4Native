@@ -32,6 +32,7 @@
 #include <windows.h>
 
 #include <array>
+#include <cstring>
 #include <vector>
 #include <cstdio>
 #include <string>
@@ -436,9 +437,6 @@ static void remove_md_event_hook() {
 
 static const char* const kSaveXmlLookups[] = {"LookupKeyName_FormatXMLName", "LookupKeyName_LookupName"};
 
-// SaveXml keeps no logger of its own, so the core hands it its sink here.
-static void savexml_log(const char* line) { x4n::Logger::info("{}", line ? line : ""); }
-
 // Without the hooks no extension can keep data in the save, and the next save
 // drops what the loaded one carried for them. Once the world is up, the player is
 // told, if an extension tried to register a name: through x4native.lua and the
@@ -446,7 +444,7 @@ static void savexml_log(const char* line) { x4n::Logger::info("{}", line ? line 
 // x4native_SaveXmlFailed (they are, and hooking them failed), with the
 // extensions' ids.
 static int  s_savexml_notice_subscription = 0;
-static bool s_savexml_unresolved = false;  // a lookup has no address for this build
+static bool s_savexml_unresolved = false;  // the lookups are not known for this build
 
 static void savexml_notice(const char*, void*, void*) {
     if (x4n::SaveXml::attached() || !g_raise_lua_event) return;
@@ -474,16 +472,28 @@ static void* create_savexml_hook(const char* name, void* detour, void** original
     return target;
 }
 
-// Disables and removes both hooks. The originals and the name table stay, for
-// a detour that was already inside one when the hooks were removed.
+// Disables both hooks, sends a detour that is still running to the game's own
+// functions, and then removes the hooks, which frees the originals.
 static void remove_savexml_hooks() {
     if (!x4n::SaveXml::attached()) return;
-    for (const char* name : kSaveXmlLookups) {
-        void* target = x4n::GameAPI::get_internal(name);
-        MH_DisableHook(target);
-        MH_RemoveHook(target);
-    }
-    x4n::SaveXml::detach();
+    void* const format = x4n::GameAPI::get_internal(kSaveXmlLookups[0]);
+    void* const lookup = x4n::GameAPI::get_internal(kSaveXmlLookups[1]);
+    for (void* target : {format, lookup}) MH_DisableHook(target);
+    x4n::SaveXml::detach(reinterpret_cast<x4n::SaveXml::FormatXMLNameFn>(format),
+                         reinterpret_cast<x4n::SaveXml::LookupNameFn>(lookup));
+    for (void* target : {format, lookup}) MH_RemoveHook(target);
+}
+
+// The global that holds the SaveXML namespace, as FormatXMLName itself loads it:
+// `mov rdi, [rip+disp32]` at +0x0F, whose opcode is in the byte signature. A
+// hotfix can move the global and leave the lookups where they were, and then
+// X4_RVA_SAVEXML_NAMESPACE names other memory. Null when the code differs.
+static void* savexml_slot(const void* format) {
+    const auto* load = static_cast<const uint8_t*>(format) + 0x0F;
+    if (load[0] != 0x48 || load[1] != 0x8B || load[2] != 0x3D) return nullptr;
+    int32_t displacement = 0;
+    std::memcpy(&displacement, load + 3, sizeof(displacement));
+    return const_cast<uint8_t*>(load + 7 + displacement);
 }
 
 // Both lookups or neither: a name the save can be written with but not read
@@ -491,8 +501,7 @@ static void remove_savexml_hooks() {
 // attached before either hook is enabled, so no call reaches SaveXml without
 // them.
 static bool install_savexml_hooks() {
-    x4n::SaveXml::set_log(&savexml_log);
-    x4n::SaveXmlNode::attach(x4n::GameAPI::table(), &savexml_log);
+    x4n::SaveXmlNode::attach(x4n::GameAPI::table());
 
     x4n::SaveXml::FormatXMLNameFn format = nullptr;
     x4n::SaveXml::LookupNameFn    lookup = nullptr;
@@ -502,12 +511,22 @@ static bool install_savexml_hooks() {
         ? create_savexml_hook(kSaveXmlLookups[1], reinterpret_cast<void*>(&x4n::SaveXml::lookup_name),
                               reinterpret_cast<void**>(&lookup))
         : nullptr;
-    if (!lookup_target) {
+    void* slot = lookup_target ? savexml_slot(format_target) : nullptr;
+    if (!slot) {
+        if (lookup_target) {
+            x4n::Logger::warn("SaveXML name hook: {} does not load the name table as expected", kSaveXmlLookups[0]);
+            s_savexml_unresolved = true;
+            MH_RemoveHook(lookup_target);
+        }
         if (format_target) MH_RemoveHook(format_target);
         return false;
     }
+    if (slot != s_offsets.savexml_namespace) {
+        x4n::Logger::warn("SaveXML: this game build keeps the name table elsewhere than expected; using the lookup's address");
+        s_offsets.savexml_namespace = slot;
+    }
 
-    x4n::SaveXml::attach(format, lookup);
+    x4n::SaveXml::attach(format, lookup, *static_cast<void* const*>(slot));
     for (void* target : {format_target, lookup_target}) {
         const MH_STATUS status = MH_EnableHook(target);
         if (status != MH_OK) {
@@ -669,6 +688,8 @@ static int core_init_impl(CoreInitContext* ctx) {
 
         // 5e. SaveXML name hooks (core-owned, serve x4n::savexml)
         install_savexml_hooks();
+    } else {
+        s_savexml_unresolved = true;  // the notice then asks for an update
     }
 
     // 6. Extension manager

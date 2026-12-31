@@ -16,22 +16,23 @@
 //
 // Every registered name carries the separator, and no game name does, so the
 // lookups send a game name or a game number straight to the game without
-// touching the core's table. The first registration checks the game's names for
-// the separator; if one carries it, nothing is registered for the session and
-// both lookups go to the game alone. The table is rebuilt on each registration
-// and published through an atomic pointer; a replaced table is kept until the
-// core shuts down, because a detour on another thread may still be reading it.
+// touching the core's table. The game's names are checked for the separator
+// once, at the first registration or the first name in a save that carries it;
+// if a game name does, nothing is registered for the session and both lookups
+// go to the game alone. The table is rebuilt on each registration and published
+// through an atomic pointer; a replaced table is kept until the core shuts
+// down, because a detour on another thread may still be reading it.
 // The table is meant for tens of names: each registration copies it, so n names
-// keep about n*n/2 strings, a few kilobytes, and a name registered again adds
-// nothing.
+// keep about n*n/2 copies: 7 KB for 10 names, 250 KB for 50, 1 MB for 100. A
+// name registered again adds nothing.
 //
 // One table serves every extension. The table lives for the life of the core:
 // a core hot-reload clears it and numbers are assigned again when extensions
 // re-register. Numbers are never written to a save, so they may differ from
 // one session to the next.
 //
-// Free of the game, of MinHook and of the logger so the logic can be tested on
-// its own; core.cpp hooks the two lookups and supplies the log sink.
+// Free of the game and of MinHook so the logic can be tested on its own;
+// core.cpp hooks the two lookups.
 // ---------------------------------------------------------------------------
 
 #include <atomic>
@@ -52,23 +53,20 @@ public:
     using FormatXMLNameFn = const char* (*)(const int32_t* id);
     using LookupNameFn    = int32_t (*)(const char* name, const std::string* context);
 
-    /// Receives the core's log lines. Null leaves them unsaid.
-    using LogFn = void (*)(const char* line);
-
     /// Takes both originals once both lookups are hooked. Names are registered
     /// only while attached: a name with a number the game cannot write or read
-    /// back would lose what it carries.
-    static void attach(FormatXMLNameFn format, LookupNameFn lookup);
+    /// back would lose what it carries. `ns` is the SaveXML namespace object; its
+    /// names are read only when separator_free first needs them.
+    static void attach(FormatXMLNameFn format, LookupNameFn lookup, const void* ns);
 
-    /// Refuses registration; the originals and the tables stay, because a
-    /// detour may still be inside one while the core removes the hooks.
-    static void detach();
+    /// Refuses registration and sends both detours to `format` and `lookup`, the
+    /// game's own functions, whose hooks are disabled by now. Removing the hooks
+    /// frees the originals, and a detour on another thread may still be running;
+    /// for the same reason the tables stay.
+    static void detach(FormatXMLNameFn format, LookupNameFn lookup);
 
     /// Whether registration is open.
     static bool attached();
-
-    /// Where the core's log lines go. Set once by the core.
-    static void set_log(LogFn log);
 
     /// The extensions that tried to register a name while detached, in order:
     /// their data cannot be kept in the save this session.
@@ -88,6 +86,11 @@ public:
     /// and registers nothing: a name an extension added is not a game name.
     static int32_t game_number(const void* ns, const char* name);
 
+    /// The name a save is written with for `number`, the game's or an added one.
+    /// Null when it has none, and while detached. The game's writer refuses an
+    /// element or attribute without a name, and the whole save fails.
+    static const char* name_of(int32_t number);
+
     /// The first name in the game's table that carries the separator, or null.
     /// Registration stays closed for the session if there is one.
     static const char* game_name_with_separator(const void* ns);
@@ -102,6 +105,15 @@ public:
     static int32_t lookup_name(const char* name, const std::string* context);
 
 private:
+    /// Whether no game name carries the separator, so that a name with it is an
+    /// extension's. Checked on the first call, which logs a refusal; false when
+    /// the game's names could not be read.
+    static bool separator_free();
+
+    /// The number of an added name; 0 for one of an extension that is not
+    /// loaded, which is logged once per name per load.
+    static int32_t added_number(const char* name);
+
     /// One immutable set of added names, published whole. `names` is indexed by
     /// `number - first_added`; `numbers` finds a name without building a
     /// std::string.
@@ -121,17 +133,16 @@ private:
         bool operator()(std::string_view left, std::string_view right) const { return left == right; }
     };
 
-    static void log_line(const std::string& line);
-
     static std::mutex                                   s_register_mutex;
     static std::atomic<const Table*>                    s_table;
     static std::vector<std::unique_ptr<Table>>          s_retired;       // guarded by s_register_mutex
     static std::atomic<int32_t>                         s_first_added;   // 0 = none added
     static std::atomic<bool>                            s_attached;
-    static std::atomic<bool>                            s_closed;        // a game name carries the separator
+    static std::atomic<const void*>                     s_namespace;     // the game's, given by attach
+    static std::once_flag                               s_separator_once;
+    static bool                                         s_separator_free;  // set once, under s_separator_once
     static std::atomic<FormatXMLNameFn>                 s_format_original;
     static std::atomic<LookupNameFn>                    s_lookup_original;
-    static std::atomic<LogFn>                           s_log;
 
     static std::mutex                                   s_miss_mutex;
     static std::unordered_set<std::string, NameHash, NameEqual> s_missed;  // logged this load
